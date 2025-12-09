@@ -1,0 +1,190 @@
+@model WebApplication1.Models.AccountDetailViewModel
+@{
+    ViewData["Title"] = "Détails du compte";
+    string FormatMoney(decimal value) => string.Format("{0:N0} FCFA", value);
+}
+
+<div class="container my-4">
+    <div class="row mb-3">
+        <div class="col-12 col-lg-8">
+            <h2 class="mb-3">Détails du compte</h2>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="get" asp-action="Index" asp-controller="Accounts">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label" for="accountNumber">Numéro de compte</label>
+                    <input class="form-control" id="accountNumber" name="accountNumber" value="@Model.QueryAccountNumber" placeholder="Ex: C0001" />
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button type="submit" class="btn btn-primary mt-3 mt-md-0">OK</button>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.QueryAccountNumber))
+                {
+                    <div class="col-12 col-md-auto">
+                        <a class="btn btn-outline-secondary mt-3 mt-md-0" asp-action="Index" asp-controller="Accounts">Réinitialiser</a>
+                    </div>
+                }
+            </form>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Error))
+            {
+                <div class="alert alert-warning mt-3" role="alert">
+                    @Model.Error
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (Model.Account is null || !string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-info">Saisissez un numéro de compte pour afficher les informations.</div>
+        return;
+    }
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Informations du compte</h5>
+                    <dl class="row mb-0">
+                        <dt class="col-5 col-lg-6">N° Compte</dt>
+                        <dd class="col-7 col-lg-6 fw-semibold">@Model.Account.AccountNumber</dd>
+
+                        <dt class="col-5 col-lg-6">Titulaire</dt>
+                        <dd class="col-7 col-lg-6">@Model.Account.HolderName</dd>
+
+                        <dt class="col-5 col-lg-6">Type</dt>
+                        <dd class="col-7 col-lg-6">@Model.Account.Type</dd>
+
+                        <dt class="col-5 col-lg-6">Solde actuel</dt>
+                        <dd class="col-7 col-lg-6 text-success fw-semibold">@FormatMoney(Model.Account.CurrentBalance)</dd>
+
+                        <dt class="col-5 col-lg-6">Date de création</dt>
+                        <dd class="col-7 col-lg-6">@Model.Account.CreatedAt.ToString("dd/MM/yyyy")</dd>
+
+                        <dt class="col-5 col-lg-6">Statut</dt>
+                        <dd class="col-7 col-lg-6">
+                            @if (Model.Account.Status == WebApplication1.Models.AccountStatus.Bloque)
+                            {
+                                <span class="badge text-bg-warning text-dark">Bloqué</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-success">Actif</span>
+                            }
+                        </dd>
+
+                        @if (Model.Account.UnblockDate.HasValue)
+                        {
+                            <dt class="col-5 col-lg-6">Date de déblocage</dt>
+                            <dd class="col-7 col-lg-6">@Model.Account.UnblockDate?.ToString("dd/MM/yyyy")</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Statistiques</h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><span class="text-muted">Total des dépôts: </span><span class="fw-semibold text-success">@FormatMoney(Model.TotalDeposits)</span></li>
+                        <li class="mb-2"><span class="text-muted">Total des retraits: </span><span class="fw-semibold text-danger">@FormatMoney(Model.TotalWithdrawals)</span></li>
+                        <li class="mb-2"><span class="text-muted">Nombre de transactions: </span><span class="fw-semibold">@Model.TransactionCount</span></li>
+                        <li><span class="text-muted">Dernière transaction: </span><span class="fw-semibold">@Model.LastTransactionDate?.ToString("dd/MM/yyyy")</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Actions rapides</h5>
+                    <p class="text-muted mb-0">Les actions de modification, suppression et nouvelle transaction sont désactivées dans cette version.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                <h5 class="card-title mb-2 mb-md-0">Historique des transactions</h5>
+                <form method="get" asp-action="Index" asp-controller="Accounts" class="d-flex flex-wrap gap-2">
+                    <input type="hidden" name="accountNumber" value="@Model.Account.AccountNumber" />
+                    <input type="hidden" name="page" value="1" />
+                    <div class="btn-group" role="group" aria-label="Filtres transaction">
+                        <button type="submit" name="filterType" value="" class="btn btn-outline-secondary @(Model.FilterType is null ? "active" : "")">Toutes</button>
+                        <button type="submit" name="filterType" value="@WebApplication1.Models.TransactionType.Depot" class="btn btn-outline-success @(Model.FilterType == WebApplication1.Models.TransactionType.Depot ? "active" : "")">Dépôt</button>
+                        <button type="submit" name="filterType" value="@WebApplication1.Models.TransactionType.Retrait" class="btn btn-outline-danger @(Model.FilterType == WebApplication1.Models.TransactionType.Retrait ? "active" : "")">Retrait</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Montant</th>
+                            <th>Solde après</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Transactions.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">Aucune transaction trouvée pour ce filtre.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var transaction in Model.Transactions)
+                            {
+                                var isDeposit = transaction.Type == WebApplication1.Models.TransactionType.Depot;
+                                <tr>
+                                    <td>@transaction.Date.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <span class="badge @(isDeposit ? "text-bg-success" : "text-bg-danger")">
+                                            @(isDeposit ? "Dépôt" : "Retrait")
+                                        </span>
+                                    </td>
+                                    <td class="fw-semibold @(isDeposit ? "text-success" : "text-danger")">
+                                        @(isDeposit ? "+" : "-")@FormatMoney(transaction.Amount)
+                                    </td>
+                                    <td>@FormatMoney(transaction.BalanceAfter)</td>
+                                    <td>@transaction.Description</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <nav aria-label="Pagination transactions">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-controller="Accounts" asp-route-accountNumber="@Model.Account.AccountNumber" asp-route-page="@(Model.Page - 1)" asp-route-filterType="@Model.FilterType">Précédent</a>
+                    </li>
+                    @for (var i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(Model.Page == i ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-controller="Accounts" asp-route-accountNumber="@Model.Account.AccountNumber" asp-route-page="@i" asp-route-filterType="@Model.FilterType">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-controller="Accounts" asp-route-accountNumber="@Model.Account.AccountNumber" asp-route-page="@(Model.Page + 1)" asp-route-filterType="@Model.FilterType">Suivant</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
